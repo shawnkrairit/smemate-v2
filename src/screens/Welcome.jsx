@@ -24,7 +24,7 @@ export default function Welcome() {
       <aside className="welcome-side">
         <Photo src={PHOTO(PHOTOS.welcome, 1200, 1600)} alt={t('A cook at work in a small Thai restaurant kitchen', 'แม่ครัวกำลังทำอาหารในร้านอาหารเล็ก ๆ')} />
         <div className="side-content">
-          <div className="brandmark"><img src="/logo-dark.svg" alt="SMEmate" style={{ width: 52, height: 52 }} /></div>
+          <div className="brandmark"><img src={import.meta.env.BASE_URL + "logo-dark.svg"} alt="SMEmate" style={{ width: 52, height: 52 }} /></div>
           <div>
             <p className="display" style={{ fontSize: 30, color: '#fff', marginBottom: 16, maxWidth: '16ch' }}>{t(...VITALS.name)}</p>
             <div style={{ maxWidth: 360 }} aria-hidden="true"><LineList stations={preview} compact /></div>
@@ -37,7 +37,7 @@ export default function Welcome() {
 
       <main className="welcome-main">
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-          <div className="brandmark mobile-brand"><img src={theme === 'dark' ? '/logo-dark.svg' : '/logo-light.svg'} alt="SMEmate" style={{ width: 44, height: 44 }} /></div>
+          <div className="brandmark mobile-brand"><img src={theme === 'dark' ? import.meta.env.BASE_URL + 'logo-dark.svg' : import.meta.env.BASE_URL + 'logo-light.svg'} alt="SMEmate" style={{ width: 44, height: 44 }} /></div>
           <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
             <div className="seg" role="group" aria-label="Language">
               <button aria-pressed={lang === 'en'} onClick={() => setLang('en')}>EN</button>

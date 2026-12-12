@@ -93,7 +93,7 @@ export default function App() {
     <div className="app">
       <a className="skip" href="#content" onClick={(e) => { e.preventDefault(); document.querySelector('main [data-focus-first], main h1')?.focus() }}>{t('Skip to content', 'ข้ามไปที่เนื้อหา')}</a>
       <nav className="rail" aria-label={t('Main', 'เมนูหลัก')}>
-        <div className="brandmark"><img src="/logo-dark.svg" alt="SMEmate" style={{ width: 48, height: 48 }} /></div>
+        <div className="brandmark"><img src={import.meta.env.BASE_URL + "logo-dark.svg"} alt="SMEmate" style={{ width: 48, height: 48 }} /></div>
         {NAV.map((n, i) => (
           <div key={n.id}>
             {i === 4 && <div className="rail-sep" />}
