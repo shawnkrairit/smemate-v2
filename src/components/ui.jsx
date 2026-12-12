@@ -69,14 +69,15 @@ export function LineStrip({ stations }) {
           onMouseEnter={() => clearTimeout(timer.current)} onMouseLeave={close}>
           <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, alignItems: 'center' }}>
             <strong>{t(s.label_en, s.label_th)}</strong>
-            <StatusTag status={s.status} />
+            {s.status === 'idle' && s.answered > 0 ? <span className="tag idle">{t('In progress', 'กำลังตรวจ')}</span> : <StatusTag status={s.status} />}
           </div>
           <p className="small muted" style={{ marginTop: 4 }}>{t(s.subtitle_en, s.subtitle_th)}</p>
           <p className="small" style={{ marginTop: 8, fontWeight: 600 }}>
             {s.status === 'na' ? t('Doesn’t apply to your business', 'ไม่เกี่ยวกับธุรกิจของคุณ')
               : s.answered === 0 ? t(`Not checked yet · ${minutesFor(s.total)} min`, `ยังไม่ตรวจ · ${minutesFor(s.total)} นาที`)
               : s.gaps ? t(`${s.gaps} to fix · score ${s.score}`, `ต้องแก้ ${s.gaps} ข้อ · คะแนน ${s.score}`)
-                : t(`All clear · score ${s.score}`, `เรียบร้อย · คะแนน ${s.score}`)}
+                : s.answered < s.total ? t(`In progress · ${s.answered} of ${s.total} answered`, `กำลังตรวจ · ตอบแล้ว ${s.answered}/${s.total}`)
+                  : t(`All clear · score ${s.score}`, `เรียบร้อย · คะแนน ${s.score}`)}
           </p>
         </div>
       )}
@@ -264,11 +265,35 @@ export function Sheet({ open, onClose, children, label }) {
       prev?.focus?.({ preventScroll: true })
     }
   }, [open])
+  // Drag the sheet down by its top edge to dismiss, like a native bottom sheet.
+  const drag = useRef(null)
+  const onDown = (e) => {
+    if (matchMedia('(min-width: 960px)').matches || e.button > 0) return
+    if (box.current.scrollTop > 0 && !e.target.closest('.grab')) return
+    drag.current = { y: e.clientY, dy: 0, t: performance.now() }
+    box.current.style.transition = 'none'
+  }
+  const onMove = (e) => {
+    if (!drag.current) return
+    const dy = Math.max(0, e.clientY - drag.current.y)
+    drag.current.dy = dy
+    box.current.style.transform = `translateY(${dy}px)`
+  }
+  const onUp = () => {
+    if (!drag.current) return
+    const { dy, t: t0 } = drag.current
+    const fast = dy / (performance.now() - t0) > 0.6
+    drag.current = null
+    box.current.style.transition = ''
+    box.current.style.transform = ''
+    if (dy > 110 || (fast && dy > 30)) closeRef.current()
+  }
   if (!mounted) return null
   return createPortal(
     <>
       <div className="scrim" data-open={shown} onClick={onClose} />
-      <div className="sheet" role="dialog" aria-modal="true" aria-label={label} data-open={shown} ref={box}>
+      <div className="sheet" role="dialog" aria-modal="true" aria-label={label} data-open={shown} ref={box}
+        onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
         <div className="grab" />
         <button className="iconbtn sheet-close" onClick={onClose} aria-label={t('Close', 'ปิด')}><XIcon size={20} /></button>
         {children}
@@ -360,4 +385,31 @@ export function Tour({ steps, onDone }) {
 
 export function Progress({ value }) {
   return <div className="progress" role="progressbar" aria-valuenow={Math.round(value * 100)} aria-valuemin={0} aria-valuemax={100}><i style={{ transform: `scaleX(${value})` }} /></div>
+}
+
+// True on laptop-width screens.
+// eslint-disable-next-line react-refresh/only-export-components -- tiny hook shared by screens
+export function useWide() {
+  const q = '(min-width: 960px)'
+  const [wide, setWide] = useState(() => matchMedia(q).matches)
+  useEffect(() => {
+    const m = matchMedia(q); const on = () => setWide(m.matches)
+    m.addEventListener('change', on); return () => m.removeEventListener('change', on)
+  }, [])
+  return wide
+}
+
+// A person's initials in a coloured circle.
+export function Avatar({ initials, size = 44, team }) {
+  return <span className={`avatar${team ? ' team' : ''}`} style={{ width: size, height: size, fontSize: size * 0.38 }} aria-hidden="true">{initials}</span>
+}
+
+// A small burst of colour for moments worth celebrating (booking sent, a vital all clear).
+export function Burst({ size = 120 }) {
+  const bits = Array.from({ length: 14 }, (_, i) => i)
+  return (
+    <span className="burst" style={{ width: size, height: size }} aria-hidden="true">
+      {bits.map((i) => <i key={i} style={{ '--a': `${(360 / bits.length) * i}deg`, '--d': `${(i % 3) * 40}ms`, '--c': ['var(--brand)', 'var(--ok)', '#5b9bd5', 'var(--gap)'][i % 4] }} />)}
+    </span>
+  )
 }

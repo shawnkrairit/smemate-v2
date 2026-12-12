@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import {
   ChatCircleDotsIcon, BellIcon, ChatTextIcon, NewspaperIcon, BriefcaseIcon, ArrowRightIcon, InfoIcon,
-  StethoscopeIcon, ScalesIcon, TrendUpIcon, VideoCameraIcon, QuestionIcon, FolderIcon,
+  StethoscopeIcon, ScalesIcon, TrendUpIcon, VideoCameraIcon, QuestionIcon, FolderIcon, ChatsCircleIcon, SparkleIcon,
 } from '@phosphor-icons/react'
 import { useStore } from '../store'
 import { fmtRange, fmtDate } from '../format'
@@ -11,7 +11,7 @@ import { LineStrip, DateBox, Row, Sheet, CountUp, Photo, MonthGrid, StatusTag, T
 import { dueText, STATION_ICONS, statusLabel } from '../components/helpers'
 
 export default function Today() {
-  const { t, lang, go, profile, health, done, line, setLine, say, answers, answer, data, toured, setToured, isDemo } = useStore()
+  const { t, lang, go, profile, health, done, line, setLine, say, answers, answer, data, toured, setToured, isDemo, unreadTotal } = useStore()
   const [lineOpen, setLineOpen] = useState(false)
   const [explain, setExplain] = useState(false)
   const [sim, setSim] = useState({})
@@ -38,9 +38,9 @@ export default function Today() {
     <>
       <header className="topbar mobile-only">
         <div className="brandmark title"><span>SME<b>mate</b></span></div>
-        <button className="iconbtn" aria-label={t('Ask SMEmate', 'ถาม SMEmate')} onClick={() => go('ask')}><ChatCircleDotsIcon size={22} /></button>
+        <button className="iconbtn" aria-label={t('Ask SMEmate', 'ถาม SMEmate')} onClick={() => go('ask')}><SparkleIcon size={22} /></button>
         <button className="iconbtn" aria-label={t('Vault', 'คลังเอกสาร')} onClick={() => go('vault')}><FolderIcon size={22} /></button>
-        <button className="iconbtn" aria-label={t('Cases', 'งานของฉัน')} onClick={() => go('cases')}><BellIcon size={22} />{data.cases.some((c) => c.todo) && <span className="dot" />}</button>
+        <button className="iconbtn" aria-label={unreadTotal ? t(`Messages, ${unreadTotal} unread`, `ข้อความ ยังไม่อ่าน ${unreadTotal}`) : t('Messages', 'ข้อความ')} onClick={() => go('messages')}><ChatsCircleIcon size={22} />{unreadTotal > 0 && <span className="dot" />}</button>
       </header>
 
       <div className="page wide">
@@ -50,7 +50,7 @@ export default function Today() {
             <h1 className="display" style={{ fontSize: 'clamp(26px, 3vw, 34px)' }}>{(isDemo ? t(profile.company, profile.company_th || profile.company) : profile?.company) || t('Your business', 'ธุรกิจของคุณ')}</h1>
           </div>
           <div className="pagehead-actions">
-            <button className="btn" onClick={() => go('ask')}><ChatCircleDotsIcon size={18} />{t('Ask SMEmate', 'ถาม SMEmate')}</button>
+            <button className="btn" onClick={() => go('ask')}><SparkleIcon size={18} />{t('Ask SMEmate', 'ถาม SMEmate')}</button>
             <button className="btn primary" onClick={() => go('route?check=1')}><StethoscopeIcon size={18} />{t(...VITALS.check)}</button>
           </div>
         </div>
@@ -67,7 +67,7 @@ export default function Today() {
             ) : (
               <>
                 <div className="score-row">
-                  <div className="display score-num"><span aria-hidden="true"><CountUp value={score} /></span><span className="sr">{t(`Vitals score ${score} out of 100`, `คะแนนสัญญาณชีพ ${score} จาก 100`)}</span><span className="score-of" aria-hidden="true">/100</span></div>
+                  <div className="display score-num"><span aria-hidden="true"><CountUp value={score} /></span><span className="sr">{t(`Vitals score ${score} out of 100`, `คะแนนสัญญาณชีพ ${score} จาก 100`)}</span><span className="score-of" aria-hidden="true">/100</span><span className="score-glow" key={'g' + score} aria-hidden="true" /></div>
                   <div className="projected" data-show={projected !== null && projected.score > score}>
                     <TrendUpIcon size={18} weight="bold" />
                     <span aria-hidden="true"><b className="num"><CountUp value={projected?.score ?? score} duration={350} /></b> {t(`if you fix ${simCount}`, `ถ้าแก้ ${simCount} ข้อ`)}</span>
@@ -132,7 +132,8 @@ export default function Today() {
                       {st.status === 'na' ? t('Doesn’t apply', 'ไม่เกี่ยวข้อง')
                         : st.answered === 0 ? t(`Not checked · ${minutesFor(st.total)} min`, `ยังไม่ตรวจ · ${minutesFor(st.total)} นาที`)
                           : st.gaps ? t(`${st.gaps} to fix`, `ต้องแก้ ${st.gaps} ข้อ`)
-                            : t('All clear', 'เรียบร้อย')}
+                            : st.answered < st.total ? t(`In progress · ${st.answered} of ${st.total}`, `กำลังตรวจ ${st.answered}/${st.total}`)
+                              : t('All clear', 'เรียบร้อย')}
                     </span>
                     {nextStep(st.id) && <span className="vt-next">{t('Next: ', 'ถัดไป: ')}{t(nextStep(st.id).recommended_action_en, nextStep(st.id).recommended_action_th)}</span>}
                     <span className={`vt-bar ${projected?.per[st.id] > (st.score ?? 0) ? 'boost' : ''}`}>
@@ -174,6 +175,7 @@ export default function Today() {
                     const Icon = STATION_ICONS[it.station_id]
                     const k = keyOf(it)
                     const svc = SERVICES.find((s) => s.id === it.service_link) || SERVICES.find((s) => s.station === it.station_id)
+                    const open = svc && data.cases.find((c) => c.serviceId === svc.id && c.stage < c.steps.length - 1)
                     return (
                       <li key={k} className="fix">
                         <label className="fix-check">
@@ -183,7 +185,8 @@ export default function Today() {
                           <p className="title">{t(it.recommended_action_en, it.recommended_action_th)}</p>
                           <p className="sub"><Icon size={14} style={{ verticalAlign: -2, marginRight: 4 }} />{t(it.station_label_en, it.station_label_th)} · {it.unsure && <><span className="tag idle">{t('You weren’t sure', 'คุณยังไม่แน่ใจ')}</span>{' · '}</>}<span className={it.priority === 'now' ? 'txt-risk' : 'txt-gap'}>{it.priority === 'now' ? t('Do now', 'ทำทันที') : t('This quarter', 'ไตรมาสนี้')}</span></p>
                           <div className="fix-actions">
-                            {svc && <button className="btn sm" onClick={() => go(`book/${svc.id}?from=${it.station_id}`)}><ScalesIcon size={15} />{t('Have D&A do it', 'ให้ D&A ทำ')}</button>}
+                            {open ? <button className="btn sm" onClick={() => go(`cases/${open.id}`)}><BriefcaseIcon size={15} />{t(`In progress · ${open.ref}`, `กำลังดำเนินการ · ${open.ref}`)}</button>
+                              : svc && <button className="btn sm" onClick={() => go(`book/${svc.id}?from=${it.station_id}`)}><ScalesIcon size={15} />{t('Have D&A do it', 'ให้ D&A ทำ')}</button>}
                             <button className="btn sm ghost nowrap" onClick={() => {
                               const prev = answers[k]
                               answer(it.station_id, it.question_id, 'yes'); setSim((x) => ({ ...x, [k]: false }))

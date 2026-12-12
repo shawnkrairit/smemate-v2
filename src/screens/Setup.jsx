@@ -1,12 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeftIcon, ArrowRightIcon, MagnifyingGlassIcon } from '@phosphor-icons/react'
 import { useStore } from '../store'
-import { ENTITY_TYPES, INDUSTRIES, HEADCOUNTS, REVENUES } from '../data'
+import { ENTITY_TYPES, INDUSTRIES, HEADCOUNTS, REVENUES, PAIN_CHIPS } from '../data'
 import { Progress } from '../components/ui'
 
 export default function Setup() {
   const { t, go, back, route, setProfile, profile } = useStore()
-  const focus = (route.query.get('focus') || '').split(',').filter(Boolean)
+  const [picked, setPicked] = useState([])
+  const chips = PAIN_CHIPS.filter((c) => c.id !== 'all')
+  const fromChips = [...new Set(chips.filter((c) => picked.includes(c.id)).flatMap((c) => c.routes_to))]
+  const focus = fromChips.length ? fromChips : (route.query.get('focus') || '').split(',').filter(Boolean)
   const [step, setStep] = useState(0)
   const [p, setP] = useState(profile || { company: '', regNo: '', entity_type: null, industry: null, headcount: null, revenue: null, has_foreign_staff: null })
   const [looking, setLooking] = useState(false)
@@ -23,6 +26,22 @@ export default function Setup() {
   }
 
   const steps = [
+    // First visit only: what's worrying them, so we check those vitals first.
+    ...(profile ? [] : [{
+      q: t('What brings you here today?', 'วันนี้มีเรื่องอะไรให้ช่วยบ้าง?'),
+      hint: t('Pick any that sound like you and we’ll check those first. Or skip: we’ll check everything.', 'เลือกเรื่องที่ตรงกับคุณ เราจะตรวจเรื่องนั้นก่อน หรือข้ามไปก็ได้ เราจะตรวจให้ครบทุกด้าน'),
+      body: (
+        <div className="chips" role="group" aria-labelledby="setup-q">
+          {chips.map((c) => (
+            <button key={c.id} className="chip" aria-pressed={picked.includes(c.id)} onClick={() => setPicked((x) => (x.includes(c.id) ? x.filter((y) => y !== c.id) : [...x, c.id]))}>
+              {t(c.label_en, c.label_th)}
+            </button>
+          ))}
+        </div>
+      ),
+      ok: true,
+      chips: true,
+    }]),
     {
       q: t('Tell us about your business', 'เล่าเกี่ยวกับธุรกิจของคุณ'),
       hint: t('Have a registration number? We’ll fill in the rest from public DBD records.', 'มีเลขทะเบียนนิติบุคคลไหม? เราจะดึงข้อมูลที่เหลือจากฐานข้อมูลกรมพัฒนาธุรกิจการค้า'),
@@ -106,9 +125,10 @@ export default function Setup() {
           <h1 className="display h1" id="setup-q" ref={head} tabIndex={-1} style={{ fontSize: 'clamp(28px, 4vw, 38px)' }}>{s.q}</h1>
           <p className="muted" style={{ margin: '10px 0 24px' }}>{s.hint}</p>
           {s.body}
-          {err && step > 0 && <p className="small" style={{ color: 'var(--risk)', marginTop: 10 }} role="alert">{err}</p>}
+          {err && <p className="small" style={{ color: 'var(--risk)', marginTop: 10 }} role="alert">{err}</p>}
         </div>
-        <div style={{ marginTop: 28, display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
+        <div className="sticky-actions" style={{ marginTop: 28, display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
+          {s.chips && !picked.length && <button className="btn ghost" onClick={next}>{t('Skip', 'ข้าม')}</button>}
           <button className="btn primary" onClick={next}>
             {last ? t('Start the vitals check', 'เริ่มตรวจสัญญาณชีพ') : t('Continue', 'ต่อไป')}<ArrowRightIcon size={18} weight="bold" />
           </button>

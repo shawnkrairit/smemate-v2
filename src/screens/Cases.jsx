@@ -1,9 +1,8 @@
 import { BriefcaseIcon, UploadSimpleIcon, ChatTextIcon, CheckIcon, VideoCameraIcon } from '@phosphor-icons/react'
 import { useStore } from '../store'
 import { fmtDate } from '../format'
-import { useState } from 'react'
 import { SERVICES, PHOTO, PHOTOS } from '../data'
-import { TopBar, Photo, Sheet } from '../components/ui'
+import { TopBar, Photo } from '../components/ui'
 import { ScalesIcon, ArrowRightIcon } from '@phosphor-icons/react'
 
 export function Cases() {
@@ -13,7 +12,7 @@ export function Cases() {
     <>
       <TopBar title={t('Cases', 'งานของฉัน')} />
       <div className="page wide">
-        <h1 className="display h1">{t('Work in progress', 'งานที่กำลังดำเนินการ')}</h1>
+        <h1 className="display h1">{t('Cases', 'งานของฉัน')}</h1>
         <p className="muted" style={{ margin: '8px 0 22px' }}>{t('Every step your lawyer takes shows up here.', 'ทุกขั้นตอนที่ทนายดำเนินการจะแสดงที่นี่')}</p>
         <div className="split-side">
           <div className="case-list">
@@ -69,9 +68,8 @@ export function Cases() {
 }
 
 export function CaseDetail({ id }) {
-  const { t, lang, go, say, data, updateCase } = useStore()
-  const [msgOpen, setMsgOpen] = useState(false)
-  const [msg, setMsg] = useState('')
+  const { t, lang, go, data, conversations } = useStore()
+  const convo = conversations.find((x) => x.id === id)
   const c = data.cases.find((x) => x.id === id)
   if (!c) return <div className="page narrow"><p className="muted" style={{ marginTop: 40 }}>{t('This case isn’t available.', 'ไม่พบงานนี้')}</p><button className="btn" style={{ marginTop: 14 }} onClick={() => go('cases')}>{t('Back to cases', 'กลับไปที่งานของฉัน')}</button></div>
   const s = SERVICES.find((x) => x.id === c.serviceId)
@@ -99,7 +97,7 @@ export function CaseDetail({ id }) {
             <div style={{ flex: 1 }}>
               <p style={{ fontWeight: 600 }}>{t(c.todo.en, c.todo.th)}</p>
               <p className="small muted">{t('Your lawyer needs this to keep the case moving.', 'ทนายต้องใช้เอกสารนี้เพื่อดำเนินการต่อ')}</p>
-              <button className="btn sm primary" style={{ marginTop: 10 }} onClick={() => say(t('Upload sent to your lawyer', 'ส่งไฟล์ให้ทนายแล้ว'))}><UploadSimpleIcon size={16} />{t('Upload file', 'อัปโหลดไฟล์')}</button>
+              <button className="btn sm primary" style={{ marginTop: 10 }} onClick={() => go(`messages/${c.id}`)}><UploadSimpleIcon size={16} />{t('Send it in the chat', 'ส่งในแชต')}</button>
             </div>
           </div>
         )}
@@ -115,36 +113,25 @@ export function CaseDetail({ id }) {
             </li>
           ))}
         </ol>
-        <button className="btn" onClick={() => setMsgOpen(true)}><ChatTextIcon size={18} />{t('Message your lawyer', 'ส่งข้อความถึงทนาย')}</button>
+        <button className="btn primary" onClick={() => go(`messages/${c.id}`)}><ChatTextIcon size={18} />{t(`Chat with ${who[0]}`, `แชตกับ${who[1]}`)}{convo?.unread > 0 && <span className="badge-dot num">{convo.unread}</span>}</button>
         </div>
         <aside className="side-stack">
-          <LawyerCard name={assigned ? t(...c.lawyer) : null} booked={!!c.slot} />
-          {(c.thread || []).length > 0 && (
-            <div className="panel pad">
-              <h2 className="h3" style={{ marginBottom: 10 }}>{t('Messages', 'ข้อความ')}</h2>
-              <div className="chat" role="log">
-                {c.thread.map((m, i) => <div key={i} className="bubble me">{m.text}<p className="small" style={{ opacity: 0.7, marginTop: 4 }}>{fmtDate(m.at, lang, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</p></div>)}
-              </div>
-              <p className="faint" style={{ marginTop: 8 }}>{t('Your lawyer replies within 2 business hours.', 'ทนายจะตอบกลับภายใน 2 ชั่วโมงทำการ')}</p>
-            </div>
+          <LawyerCard name={assigned ? t(...c.lawyer) : null} booked={!!c.slot} chatId={c.id} />
+          {convo?.last && (
+            <button className="panel pad chat-peek" onClick={() => go(`messages/${c.id}`)}>
+              <span className="eyebrow">{t('Latest message', 'ข้อความล่าสุด')}{convo.unread > 0 && <span className="badge-dot num" style={{ marginLeft: 8 }}>{convo.unread}</span>}</span>
+              <span className="chat-peek-text">{convo.last.from === 'me' ? t('You: ', 'คุณ: ') : ''}{t(...convo.last.text) || convo.last.file?.name}</span>
+              <span className="linkbtn">{t('Open chat', 'เปิดแชต')} →</span>
+            </button>
           )}
         </aside>
         </div>
       </div>
-      <Sheet open={msgOpen} onClose={() => setMsgOpen(false)} label={t('Message your lawyer', 'ส่งข้อความถึงทนาย')}>
-        <h2 className="h2" style={{ marginBottom: 6 }}>{t(`Message ${who[0]}`, `ส่งข้อความถึง${who[1]}`)}</h2>
-        <p className="small muted" style={{ marginBottom: 14 }}>{c.ref} · {t('Replies within 2 business hours.', 'ตอบกลับภายใน 2 ชั่วโมงทำการ')}</p>
-        <div className="field">
-          <label className="label" htmlFor="lm">{t('Your message', 'ข้อความของคุณ')}</label>
-          <textarea id="lm" className="textarea" value={msg} onChange={(e) => setMsg(e.target.value)} />
-        </div>
-        <button className="btn primary block" disabled={!msg.trim()} onClick={() => { if (c.mine) updateCase(c.id, (x) => ({ ...x, thread: [...(x.thread || []), { text: msg.trim(), at: new Date().toISOString() }] })); setMsgOpen(false); setMsg(''); say(t('Message sent', 'ส่งข้อความแล้ว')) }}>{t('Send message', 'ส่งข้อความ')}</button>
-      </Sheet>
     </>
   )
 }
 
-function LawyerCard({ name, booked }) {
+function LawyerCard({ name, booked, chatId }) {
   const { t, go } = useStore()
   return (
     <div className="panel lawyer-card">
@@ -152,7 +139,10 @@ function LawyerCard({ name, booked }) {
       <div className="pad">
         <h2 className="h3">{name ? t(`Your lawyer: ${name}`, `ทนายของคุณ: ${name}`) : t('Your D&A team', 'ทีม D&A ของคุณ')}</h2>
         <p className="small muted" style={{ margin: '4px 0 14px' }}>{t('Replies within 2 business hours, in Thai or English.', 'ตอบกลับภายใน 2 ชั่วโมงทำการ ทั้งภาษาไทยและอังกฤษ')}</p>
-        {!booked && <button className="btn accent block" onClick={() => go('book/consult')}>{t('Book a call', 'จองเวลาคุย')}</button>}
+        <div style={{ display: 'grid', gap: 8 }}>
+          <button className="btn block" onClick={() => go(chatId ? `messages/${chatId}` : 'messages')}><ChatTextIcon size={18} />{t('Send a message', 'ส่งข้อความ')}</button>
+          {!booked && <button className="btn accent block" onClick={() => go('book/consult')}>{t('Book a call', 'จองเวลาคุย')}</button>}
+        </div>
       </div>
     </div>
   )

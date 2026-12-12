@@ -37,7 +37,14 @@ export function questionsFor(stationId, profile) {
   const industry = profile?.industry ?? null
   if (stationId === 'foreign-workforce' && profile?.has_foreign_staff === false) return []
   if (stationId === 'people' && staff === 1) return []
-  return getApplicableQuestions(stationId, entity).flatMap((q) => {
+  let base = getApplicableQuestions(stationId, entity)
+  // A sole owner who employs foreign staff still has foreign-workforce duties.
+  if (stationId === 'foreign-workforce' && profile?.has_foreign_staff === true && base.length === 0) {
+    base = (STATIONS.find((s) => s.id === stationId)?.questions || []).filter((q) => !(q.applicability || []).length || q.applicability.some((a) => a !== 'sole_prop'))
+      .filter((q) => !/capital|ทุน|4:1|BOI|LTR|SMART/i.test(q.question_en))
+    if (!base.length) base = STATIONS.find((s) => s.id === stationId)?.questions.slice(0, 2) || []
+  }
+  return base.flatMap((q) => {
     const key = `${stationId}.${q.id}`
     if (key === 'people.q3') { if (staff !== null && staff < 10) return []; if (staff !== null) return [strip(q, key)] }
     if (key === 'people.q5') { if (staff !== null && staff < 100) return []; if (staff !== null) return [strip(q, key)] }
@@ -70,7 +77,7 @@ export function stationHealth(station, answers, profile) {
   if (qs.length === 0) status = 'na'
   else if (bad >= 2) status = 'risk'
   else if (bad === 1) status = 'gap'
-  else if (yes > 0) status = 'ok'
+  else if (yes > 0 && answered === qs.length) status = 'ok' // all clear only once everything is answered
   else if (na > 0 && na === answered && answered === qs.length) status = 'na'
   const score = yes + bad ? Math.round((yes / (yes + bad)) * 100) : null
   return { questions: qs, answered, total: qs.length, status, score, gaps: bad, unsure, yes }

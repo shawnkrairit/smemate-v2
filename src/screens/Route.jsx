@@ -1,20 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ArrowRightIcon, CheckCircleIcon, ScalesIcon, BookOpenTextIcon } from '@phosphor-icons/react'
 import { useStore } from '../store'
 import { SERVICES, VITALS, PHOTO, AREA_PHOTOS } from '../data'
-import { LineList, StatusTag, TopBar, Row, Progress, DateBox, Photo } from '../components/ui'
+import { LineList, StatusTag, TopBar, Row, Progress, DateBox, Photo, useWide, Burst } from '../components/ui'
 import { dueText, STATION_ICONS } from '../components/helpers'
 import { isConditional } from '../logic'
 
-function useWide() {
-  const q = '(min-width: 960px)'
-  const [wide, setWide] = useState(() => matchMedia(q).matches)
-  useEffect(() => {
-    const m = matchMedia(q); const on = () => setWide(m.matches)
-    m.addEventListener('change', on); return () => m.removeEventListener('change', on)
-  }, [])
-  return wide
-}
 
 export default function RouteScreen() {
   const { route, health, go, t } = useStore()
@@ -58,6 +49,17 @@ function StationDetail({ station }) {
   const checking = route.query.get('check') === '1'
   const focus = (route.query.get('focus') || '').split(',').filter(Boolean)
   const Icon = STATION_ICONS[station.id]
+  // A small celebration the moment a vital turns all clear.
+  const [cleared, setCleared] = useState(false)
+  const prevStatus = useRef(station.status)
+  useEffect(() => {
+    const was = prevStatus.current
+    prevStatus.current = station.status
+    if (was === station.status || station.status !== 'ok') return
+    const a = setTimeout(() => setCleared(true), 0)
+    const b = setTimeout(() => setCleared(false), 2400)
+    return () => { clearTimeout(a); clearTimeout(b) }
+  }, [station.status])
   const allDone = station.answered === station.total
   const deadlines = data.deadlines.filter((d) => d.station === station.id)
   const services = SERVICES.filter((s) => s.station === station.id)
@@ -81,6 +83,7 @@ function StationDetail({ station }) {
             <h2 data-focus-first tabIndex={-1}>{t(station.label_en, station.label_th)}</h2>
           </div>
           <StatusTag status={station.status} />
+          {cleared && <span className="allclear" role="status"><Burst size={90} />{t('All clear!', 'เรียบร้อยครบ!')}</span>}
         </div>
       </div>
       <p className="display" style={{ fontSize: 24 }}>{t(station.subtitle_en, station.subtitle_th)}</p>

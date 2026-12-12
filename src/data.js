@@ -174,6 +174,42 @@ export const CASES = [
     todo: null },
 ]
 
+// Conversations. The advisor team is always there; each case gets a thread with its lawyer.
+const at = (days, h = 10, m = 0) => { const x = new Date(); x.setDate(x.getDate() + days); x.setHours(h, m, 0, 0); return x.toISOString() }
+export const TEAM_CHAT = {
+  id: 'team', name: ['SMEmate advisors', 'ทีมที่ปรึกษา SMEmate'], initials: 'SM',
+  role: ['General questions · Dej-Udom & Associates', 'ถามเรื่องทั่วไป · Dej-Udom & Associates'],
+}
+export const TEAM_WELCOME = (when) => [{
+  id: 'tw', from: 'them', at: when,
+  text: ['Hi, welcome to SMEmate. This is your line to the D&A advisor team. Ask anything about your business here: we reply within 2 business hours, in Thai or English. For a quick answer any time, try Ask SMEmate.',
+    'สวัสดีค่ะ ยินดีต้อนรับสู่ SMEmate ที่นี่คือช่องทางคุยกับทีมที่ปรึกษา D&A ถามเรื่องธุรกิจได้ทุกเรื่อง เราตอบภายใน 2 ชั่วโมงทำการ ทั้งภาษาไทยและอังกฤษ ถ้าอยากได้คำตอบเร็ว ลองถาม SMEmate ได้ตลอดเวลา'],
+}]
+export const CASE_RECEIVED = (when) => [{
+  id: 'cr', from: 'them', at: when,
+  text: ['Thanks, we’ve got your request. A lawyer will confirm your call time within 2 business hours. You can send questions or documents here any time.',
+    'ได้รับคำขอของคุณแล้วค่ะ ทนายจะยืนยันเวลานัดภายใน 2 ชั่วโมงทำการ ส่งคำถามหรือเอกสารเพิ่มเติมได้ที่นี่ตลอดเวลา'],
+}]
+export const DEMO_CHATS = {
+  team: [
+    { id: 't1', from: 'them', at: at(-12, 9, 15), text: ['Hi Khun Nok, welcome to SMEmate. This is your line to the D&A advisor team. Ask us anything here.', 'สวัสดีค่ะคุณนก ยินดีต้อนรับสู่ SMEmate ที่นี่คือช่องทางคุยกับทีมที่ปรึกษา D&A ถามได้ทุกเรื่องค่ะ'] },
+    { id: 't2', from: 'me', at: at(-12, 9, 40), text: ['Do I need a separate licence to sell alcohol in the restaurant?', 'ร้านต้องมีใบอนุญาตขายเหล้าแยกไหมคะ'] },
+    { id: 't3', from: 'them', at: at(-12, 10, 5), text: ['Yes, generally you need a liquor sale licence from the Excise Department, renewed every year. We can check which type fits your shop on a free 15-minute call.', 'โดยทั่วไปต้องมีใบอนุญาตขายสุราจากกรมสรรพสามิต และต่ออายุทุกปีค่ะ นัดคุยฟรี 15 นาทีเพื่อเช็กว่าร้านคุณต้องใช้ใบประเภทไหนได้เลยค่ะ'] },
+  ],
+  c1: [
+    { id: 'a1', from: 'them', at: at(-3, 14, 10), text: ['Hi Khun Nok, I’m Ploy and I’ll handle your work permit renewal. We filed with the Department of Employment this morning.', 'สวัสดีค่ะคุณนก พลอยจะดูแลการต่อใบอนุญาตทำงานให้นะคะ เช้านี้ยื่นต่อกรมการจัดหางานเรียบร้อยแล้วค่ะ'] },
+    { id: 'a2', from: 'me', at: at(-3, 14, 32), text: ['Thank you! How long does it usually take?', 'ขอบคุณค่ะ ปกติใช้เวลานานไหมคะ'] },
+    { id: 'a3', from: 'them', at: at(-3, 15, 0), text: ['Usually 5 to 7 working days. I’ll message you as soon as the officer replies.', 'ปกติ 5–7 วันทำการค่ะ เจ้าหน้าที่ตอบเมื่อไรจะแจ้งทันทีค่ะ'] },
+    { id: 'a4', from: 'them', at: at(-1, 11, 20), text: ['The officer asked for the company’s signed tax form (ภ.ง.ด.50). Could you upload it here or in the case page? Then we can finish this week.', 'เจ้าหน้าที่ขอแบบ ภ.ง.ด.50 ที่ลงนามแล้วค่ะ อัปโหลดที่นี่หรือในหน้างานได้เลย แล้วเราจะปิดงานได้ภายในสัปดาห์นี้ค่ะ'] },
+  ],
+  c2: [
+    { id: 'b1', from: 'them', at: at(-10, 10, 0), text: ['Good news: your trademark passed examination and will be published for opposition.', 'ข่าวดีค่ะ เครื่องหมายการค้าผ่านการตรวจสอบแล้ว และจะประกาศโฆษณาเพื่อให้คัดค้านค่ะ'] },
+    { id: 'b2', from: 'them', at: at(-9, 16, 30), text: ['Here’s the publication notice for your records.', 'แนบประกาศโฆษณาไว้ให้เก็บเป็นหลักฐานค่ะ'], file: { name: 'TM-publication-notice.pdf', kind: 'pdf' } },
+    { id: 'b3', from: 'me', at: at(-9, 17, 5), text: ['Great, thank you Khun Arthit!', 'เยี่ยมเลย ขอบคุณค่ะคุณอาทิตย์'] },
+  ],
+}
+export const DEMO_READ = { team: at(-11), c2: at(-9, 18) }
+
 export const NEWS = [
   { id: 'n1', station: 'data-pdpa', date: day(-2), en: 'New PDPA guidance on CCTV in shops', th: 'แนวปฏิบัติ PDPA ใหม่เรื่องกล้องวงจรปิดในร้านค้า',
     why: ['You run a shop with customers on camera.', 'ร้านของคุณมีกล้องที่บันทึกภาพลูกค้า'], whyAll: ['Applies if cameras record customers or staff.', 'เกี่ยวข้องหากกล้องบันทึกภาพลูกค้าหรือพนักงาน'] },

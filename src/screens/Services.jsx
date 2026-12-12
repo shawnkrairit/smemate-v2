@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { MagnifyingGlassIcon, ScalesIcon, ClockIcon, FileTextIcon, ArrowRightIcon, VideoCameraIcon, PhoneIcon, ChatTextIcon, CheckCircleIcon, ArrowLeftIcon } from '@phosphor-icons/react'
 import { useStore } from '../store'
 import { SERVICES, AREAS, STATIONS, PHOTO, AREA_PHOTO_BY_PRACTICE } from '../data'
-import { Row, TopBar, Progress, Photo } from '../components/ui'
+import { Row, TopBar, Progress, Photo, Burst } from '../components/ui'
 
 export function Services() {
   const { t, go, health, profile } = useStore()
@@ -195,7 +195,7 @@ export function Book({ id }) {
     return (
       <div className="page narrow" style={{ paddingTop: 48 }}>
         <div className="enter">
-          <CheckCircleIcon size={48} weight="fill" style={{ color: 'var(--ok)' }} />
+          <span className="success-mark"><Burst /><CheckCircleIcon size={56} weight="fill" style={{ color: 'var(--ok)' }} /></span>
           <h1 className="display h1" style={{ marginTop: 14 }}>{t('Request sent', 'ส่งคำขอแล้ว')}</h1>
           <p className="muted" style={{ margin: '10px 0 22px', maxWidth: '50ch' }}>
             {t(`${day.label} at ${f.time}, by ${f.mode === 'video' ? 'video call' : f.mode === 'phone' ? 'phone' : 'chat'}. A D&A lawyer will confirm within 2 business hours.`,
@@ -207,7 +207,8 @@ export function Book({ id }) {
             <li><span className="n small">3</span><div><p style={{ fontWeight: 600 }}>{t('Intake call, then your quote', 'คุยเบื้องต้น แล้วรับใบเสนอราคา')}</p></div></li>
           </ol>
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-            <button className="btn primary" onClick={() => go(caseId ? `cases/${caseId}` : 'cases')}>{t('Track this request', 'ติดตามคำขอนี้')}</button>
+            <button className="btn primary" onClick={() => go(caseId ? `cases/${caseId}` : 'cases', { replace: true })}>{t('Track this request', 'ติดตามคำขอนี้')}</button>
+            <button className="btn" onClick={() => go(caseId ? `messages/${caseId}` : 'messages', { replace: true })}>{t('Message the team', 'ส่งข้อความถึงทีม')}</button>
             <button className="btn" onClick={() => go('today')}>{t('Back to Today', 'กลับหน้าวันนี้')}</button>
           </div>
         </div>
@@ -265,7 +266,7 @@ export function Book({ id }) {
           )}
         </div>
         {err && <p className="small err-msg" id="book-err" tabIndex={-1} style={{ color: 'var(--risk)', marginTop: 14 }} role="alert">{err}</p>}
-        <div style={{ marginTop: 26, display: 'flex', justifyContent: 'flex-end' }}>
+        <div className="sticky-actions in-app" style={{ marginTop: 26, display: 'flex', justifyContent: 'flex-end' }}>
           <button className="btn primary" onClick={next}>{step < 2 ? t('Continue', 'ต่อไป') : t('Send request', 'ส่งคำขอ')}<ArrowRightIcon size={18} weight="bold" /></button>
         </div>
       </div>
